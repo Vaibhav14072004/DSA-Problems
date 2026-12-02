@@ -1,115 +1,40 @@
-// Approach 1 -> Using Union Find...
+class DSU {
+    vector<int> parent, rank;
 
-//TC= O(alpha) for findParent() function and UnionByRank() function
+public:
+    DSU(int n) : parent(n), rank(n) {
+        iota(parent.begin(), parent.end(), 0);
+    }
 
-// Overall TC= O(alpha) + O(2*alpha) + O(m) + O(n* alpha) + O(m) + O(m log m) + O(m)
+    int find(int x) {
+        while (parent[x] != x) x = parent[x] = parent[parent[x]];
+        return x;
+    }
 
-/*
-O(α(m)) ->> Finding the parent of a node using path compression (inverse Ackermann function, very close to constant
-O(2 * α(m)) ->> Union operation with union by rank, which is also O(α(m)).
-O(m) ->> Initializing the parent and rank arrays for union-find.
-O(n * α(m)) ->> Processing the pairs to perform unions.
-O(m) ->> Iterating over each element to group them by their ultimate parent.
-O(m log m) ->> Sorting the characters within each connected component.
-O(m) ->> Rearranging characters in the original string based on sorted components
-
-
-***** Overall TC= O(n* alpha) + O(m log m) ******
-*/
+    void unite(int x, int y) {
+        x = find(x), y = find(y);
+        if (x == y) return;
+        if (rank[x] < rank[y]) swap(x, y);
+        parent[y] = x;  // lower tree goes under the higher one
+        if (rank[x] == rank[y]) rank[x]++;
+    }
+};
 
 class Solution {
 public:
-    vector<int> parent;
-    vector<int> rank;
+    string smallestStringWithSwaps(string s, vector<vector<int>>& pairs) {
+        int n = s.size();
+        DSU dsu(n);
+        for (auto& pair : pairs) dsu.unite(pair[0], pair[1]);
 
-    int findParent(int node)
-    {
-        // base case
-        if(node== parent[node]){
-            return node;
+        vector<int> root(n);  // root[i]: the root of i's group
+        vector<string> letters(n);  // letters[root]: the letters of its group
+        for (int i = 0; i < n; i++) letters[root[i] = dsu.find(i)] += s[i];
+        for (auto& chars : letters) ranges::sort(chars, greater{});  // the smallest letter ends on top
+        for (int i = 0; i < n; i++) {
+            s[i] = letters[root[i]].back();
+            letters[root[i]].pop_back();
         }
-        return parent[node]= findParent(parent[node]);
+        return s;
     }
-
-    void unionByRank(int u, int v)
-    {
-        // find ultimate parent of given nodes...
-        int parent_U= findParent(u);
-        int parent_V= findParent(v);
-
-        // if u, v already belongs to same component... directly return
-        if(parent_U == parent_V){
-            return;
-        }
-
-        if(rank[parent_U] > rank[parent_V])
-        {
-            parent[parent_V]= parent_U;
-        }
-
-        else if(rank[parent_U] < rank[parent_V])
-        {
-            parent[parent_U]= parent_V;
-        }
-
-        else
-        {
-            parent[parent_V]= parent_U;
-            rank[parent_U]++;
-        }
-    }
-  
-    // TC= O(m) + O(n* alpha) + O(m) + O(m log m) + O(m)
-
-    string smallestStringWithSwaps(string str, vector<vector<int>>& pairs){
-
-        // first union from all pairs vectors...
-        int m= str.length();
-        parent.resize(m);
-        rank.resize(m);
-
-        for(int i=0; i<m; i++)
-        {
-            parent[i]= i;
-            rank[i]= 1;
-        }
-
-        for(int i=0; i<pairs.size(); i++)
-        {
-            unionByRank(pairs[i][0], pairs[i][1]);
-        }
-        
-        // unordered map to store -> ultimateParent corresponding to all nodes {int, vector<int>}
-        unordered_map<int, vector<int>> mp;
-
-        for(int i=0; i<m; i++)
-        {
-            int p= findParent(i);
-            mp[p].push_back(i);
-        }   
-
-    
-    // TC= O(M) + O(M log M) + O(M) 
-    // we have not multiplied with TC for iterating mp, bcoz we're already considering all elements (m) 
-
-    for(auto it: mp)
-    {
-        vector<int> indexes= it.second;
-        string temp= "";
-
-        for(int j=0; j<indexes.size(); j++)
-        {
-            temp+= str[indexes[j]];
-        }
-        
-        // sort the string temp lexicographically....
-        sort(temp.begin(), temp.end());
-
-        for(int j=0; j<indexes.size(); j++)
-        {
-            str[indexes[j]]= temp[j];
-        }
-     }
-    return str;
-   }
 };
