@@ -1,43 +1,38 @@
 class Solution {
 public:
-    unordered_map<int,vector<int>>  graph;
-    unordered_map<int,int> in, out;
-    vector<vector<int>> ans;
-    stack<int> stk;
-    
-    void dfs(int u){
-        while(out[u]){
-            out[u]--;
-            int v = graph[u][out[u]];
-            dfs(v);
-        }
-        stk.push(u);
-    }
-    
     vector<vector<int>> validArrangement(vector<vector<int>>& pairs) {
-        unordered_set<int> node;
-        for(auto &p : pairs){
-            int u=p[0], v=p[1];
-            graph[u].push_back(v);
-            node.insert(u);
-            node.insert(v);
-            out[u]++;
-            in[v]++;
+        unordered_map<int, vector<int>> adj;
+        unordered_map<int, int> deg;
+        for (auto& p : pairs) {
+            adj[p[0]].push_back(p[1]);
+            deg[p[0]]++;
+            deg[p[1]]--;
         }
-        
-        int start = *node.begin();
-        for(auto &u : node){
-            if(in[u] < out[u]) start=u;
+        int start = pairs[0][0];
+        for (auto& [node, d] : deg) {
+            if (d == 1) {
+                start = node;
+                break;
+            }
         }
-        
-        dfs(start);
-        
-        int from = stk.top(); stk.pop();
-        while(!stk.empty()){
-            int to = stk.top(); stk.pop();
-            ans.push_back({from,to});
-            from=to;
+        vector<int> stk{start}, path;
+        while (!stk.empty()) {
+            int u = stk.back();
+            auto& edges = adj[u];
+            if (!edges.empty()) {
+                int w = edges.back();
+                edges.pop_back();
+                stk.push_back(w);
+            } else {
+                path.push_back(u);
+                stk.pop_back();
+            }
         }
-        return ans;
+        reverse(path.begin(), path.end());
+        vector<vector<int>> res;
+        for (size_t i = 0; i + 1 < path.size(); i++) {
+            res.push_back({path[i], path[i + 1]});
+        }
+        return res;
     }
 };
